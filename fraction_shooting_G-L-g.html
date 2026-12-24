@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Fraction Shooter G-L-</title>
+
+<style>
+
+/* ========================================
+   基本設定
+======================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: black;
+    color: white;
+    font-family: Arial, sans-serif;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+button {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 2px solid white;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+button:focus-visible {
+    outline: 3px solid yellow;
+}
+
+/* ========================================
+   中央ゲーム画面
+======================================== */
+
+#gameCanvas {
+    position: fixed;
+    left: 10vw;
+    top: 0;
+    width: 80vw;
+    height: 100dvh;
+    display: block;
+    background: black;
+    touch-action: none;
+}
+
+/* ========================================
+   左側UI
+======================================== */
+
+#leftUI {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 10vw;
+    height: 100dvh;
+    background: rgba(20,20,20,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 20;
+}
+
+#rankingDisplay {
+    width: 100%;
+    padding: 8px 2px;
+    text-align: center;
+    font-size: clamp(8px, 1.1vw, 18px);
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+/* ========================================
+   右側UI
+======================================== */
+
+#rightUI {
+    position: fixed;
+    right: 0;
+    top: 0;
+    width: 10vw;
+    height: 100dvh;
+    background: rgba(20,20,20,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 20;
+}
+
+/* ========================================
+   操作ボタン
+======================================== */
+
+.bottomButtons {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+}
+
+.controlBtn {
+    width: 8vw;
+    height: 55px;
+    padding: 2px;
+    font-size: clamp(9px, 1.5vw, 24px);
+}
+
+#clearBtn {
+    background: #a52222;
+}
+
+#upBtn{
+    background: #187a32;
+}
+/* ========================================
+   テンキー
+======================================== */
+
+#numberInputArea {
+    width: 100%;
+    padding: 8px 3px;
+}
+
+#inputDisplay {
+    width: 100%;
+    min-height: 40px;
+    background: #222;
+    color: yellow;
+    text-align: center;
+    font-size: clamp(12px, 2vw, 28px);
+    padding: 6px 1px;
+    border: 1px solid white;
+}
+
+#numberPad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 8px;
+}
+
+.numBtn {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0;
+    font-size: clamp(9px, 1.4vw, 20px);
+    border-radius: 4px;
+    border-width: 1px;
+}
+
+#padClear {
+    background: #a52222;
+}
+
+#padFire {
+    background: #187a32;
+}
+
+/* ========================================
+   メニュー画面
+======================================== */
+
+#overlay {
+    position: fixed;
+    left: 10vw;
+    top: 0;
+    width: 80vw;
+    height: 100dvh;
+    background: rgba(0,0,0,0.94);
+    z-index: 30;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 15px;
+}
+
+.menuScreen {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+.menuScreen[hidden] {
+    display: none;
+}
+
+.menuBtn {
+    width: min(260px, 80%);
+    padding: 16px;
+    font-size: clamp(15px, 2vw, 24px);
+}
+
+#startBtn,
+#explainStartBtn {
+    background: #168047;
+}
+
+#explanationText {
+    width: 90%;
+    max-height: 45dvh;
+    overflow-y: auto;
+    padding: 20px;
+    background: #222;
+    border: 2px solid white;
+    border-radius: 12px;
+    text-align: left;
+    line-height: 1.8;
+}
+
+#explanationText strong {
+    color: yellow;
+}
+
+/*==========================================
+   リスタート
+==========================================*/
+
+#restartBtn {
+    display: none;
+    position: fixed;
+    top: 65%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 18px 35px;
+    font-size: 24px;
+    background: #f44336;
+    z-index: 25;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ========================================
+     左側UI
+======================================== -->
+
+<div id="leftUI">
+
+    <div id="rankingDisplay"></div>
+
+    <div class="bottomButtons">
+
+        <button id="endGameBtn" class="controlBtn">
+            終了
+        </button>
+
+        <button id="clearBtn" class="controlBtn">
+            削除
+        </button>
+
+        <button id="leftBtn" class="controlBtn">
+            ←
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================
+     中央ゲーム画面
+======================================== -->
+
+<canvas id="gameCanvas"></canvas>
+
+<button id="restartBtn">
+    通分モードへ
+</button>
+
+
+<!-- ========================================
+     右側UI
+======================================== -->
+
+<div id="rightUI">
+
+    <div id="numberInputArea">
+
+        <div id="inputDisplay">0</div>
+
+        <div id="numberPad">
+
+            <button class="numBtn" data-num="1">1</button>
+            <button class="numBtn" data-num="2">2</button>
+            <button class="numBtn" data-num="3">3</button>
+
+            <button class="numBtn" data-num="4">4</button>
+            <button class="numBtn" data-num="5">5</button>
+            <button class="numBtn" data-num="6">6</button>
+
+            <button class="numBtn" data-num="7">7</button>
+            <button class="numBtn" data-num="8">8</button>
+            <button class="numBtn" data-num="9">9</button>
+
+            <button class="numBtn" id="padClear">削除</button>
+            <button class="numBtn" data-num="0">0</button>
+            <button class="numBtn" id="padFire">攻撃</button>
+
+        </div>
+
+    </div>
+
+    <div class="bottomButtons">
+
+        <button id="upBtn" class="controlBtn">
+            攻撃
+        </button>
+
+        <button id="rightBtn" class="controlBtn">
+            →
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================
+     メニュー
+======================================== -->
+
+<div id="overlay">
+
+    <div id="mainScreen" class="menuScreen">
+
+        <h1>お化けをたおせ！<br>
+            分数インベーダー</h1>
+
+        <p>
+            約分モードから始まり、<br>
+            ゲーム終了後に通分モードへ進みます。
+        </p>
+
+        <button id="explainBtn" class="menuBtn">
+            説明を見る
+        </button>
+
+        <button id="startBtn" class="menuBtn">
+            スタート
+        </button>
+
+    </div>
+
+
+    <div id="explanationScreen"
+         class="menuScreen"
+         hidden>
+
+        <h2>遊び方</h2>
+
+        <div id="explanationText">
+
+            <p>
+                最初は約分モードです。
+                ゲーム終了後に通分モードへ進みます。
+            </p>
+
+            <p>
+                <strong>約分モード</strong>
+            </p>
+
+            <p>
+                落ちてくる分数を
+                <strong>一回で約分できる数字</strong>
+                をぶつけよう！
+            </p>
+
+            <p>
+                例：12/18
+            </p>
+
+            <p>
+                「6」をぶつけると
+                2/3になり、成功！
+            </p>
+
+            <p>
+                それ以外の数字をぶつけると
+                －20点！
+            </p>
+
+            <p>
+                正解するとポイント獲得！
+            </p>
+
+            <p>
+                <strong>通分モード</strong><br>
+            </p>
+            <p>
+                落ちてくる2つの分数の分母を
+                同じ分母にできる数字の中で<strong>一番小さい数字</strong>
+                をぶつけよう！
+            </p>
+
+            <p>
+                例：1/2 と 1/3
+            </p>
+
+            <p>
+                「6」をぶつけると
+                3/6と2/6になり、成功！
+            </p>
+
+            <p>
+                「12」などもっと小さい分母がある場合は
+                不正解となり－20点！
+            </p>
+
+            <p>
+                正解するとポイント獲得！
+            </p>
+
+            <p>
+                必ず<strong>手前の敵</strong>から順番に倒そう！
+            </p>
+
+        </div>
+
+        <button id="explainStartBtn" class="menuBtn">
+            スタート
+        </button>
+
+        <button id="backBtn" class="menuBtn">
+            戻る
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* ========================================
+   ゲーム設定
+======================================== */
+
+const CONFIG = {
+
+    enemySpeed: 30,
+
+    bulletSpeed: 600,
+
+    spawnInterval: 350 / 60,
+
+    lives: 2,
+
+    bonus: 10,
+
+    penalty: 20,
+
+    maxDigits: 4,
+
+    maxDenominator: 40
+
+};
+
+/* ========================================
+   DOM
+======================================== */
+
+const canvas =
+    document.getElementById("gameCanvas");
+
+const ctx =
+    canvas.getContext("2d");
+
+const overlay =
+    document.getElementById("overlay");
+
+const restartBtn =
+    document.getElementById("restartBtn");
+
+const rankingDisplay =
+    document.getElementById("rankingDisplay");
+
+const inputDisplay =
+    document.getElementById("inputDisplay");
+
+const mainScreen =
+    document.getElementById("mainScreen");
+
+const explanationScreen =
+    document.getElementById("explanationScreen");
+
+/* ========================================
+   ゲーム変数
+======================================== */
+
+let gameMode = "reduce";
+
+let score = 0;
+let lives = CONFIG.lives;
+
+let gameStarted = false;
+let gameOver = false;
+
+let playerX = 0;
+let playerY = 0;
+
+let bullets = [];
+let enemies = [];
+let effects = [];
+
+let inputNumber = "";
+
+let enemyTimer = 0;
+let lastTime = 0;
+
+let keys = {};
+let touchStartX = null;
+
+let modeScores = {
+    reduce: 0,
+    common: 0
+};
+
+/* ========================================
+   数学関数
+======================================== */
+
+function gcd(a, b) {
+
+    while (b !== 0) {
+
+        const temp = b;
+
+        b = a % b;
+        a = temp;
+
+    }
+
+    return a;
+
+}
+
+function lcm(a, b) {
+
+    return (a / gcd(a, b)) * b;
+
+}
+
+function randomInt(min, max) {
+
+    return Math.floor(
+        Math.random() * (max - min + 1)
+    ) + min;
+
+}
+
+/* ========================================
+   Canvas
+======================================== */
+
+function resizeCanvas() {
+
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+
+    playerY = canvas.height - 50;
+
+    playerX = Math.max(
+        20,
+        Math.min(canvas.width - 20, playerX)
+    );
+
+}
+
+window.addEventListener("resize", resizeCanvas);
+
+/* ========================================
+   難易度
+======================================== */
+
+// L-：LEVEL 1～3をランダムに出題
+
+function getQuestionLevel() {
+
+    return randomInt(1, 3);
+
+}
+
+function getLevelRange(level) {
+
+    if (level === 1) {
+
+        return [2, 9];
+
+    }
+
+    if (level === 2) {
+
+        return [10, 99];
+
+    }
+
+    return [100, 999];
+
+}
+
+/* ========================================
+   約分問題生成
+======================================== */
+
+function generateReduceFraction(level) {
+
+    let numerator;
+    let denominator;
+
+    do {
+
+        denominator = randomInt(2, 12);
+
+        numerator = randomInt(
+            1,
+            denominator - 1
+        );
+
+    } while (
+        gcd(numerator, denominator) !== 1
+    );
+
+    const [min, max] = getLevelRange(level);
+
+    const multiplier = randomInt(min, max);
+
+    return {
+
+        numerator: numerator * multiplier,
+
+        denominator: denominator * multiplier
+
+    };
+
+}
+
+/* ========================================
+   通分問題生成
+======================================== */
+
+const denominatorPairs = {
+    1: [],
+    2: [],
+    3: []
+};
+
+function prepareDenominatorPairs() {
+
+    for (
+        let d1 = 2;
+        d1 <= CONFIG.maxDenominator;
+        d1++
+    ) {
+
+        for (
+            let d2 = 2;
+            d2 <= CONFIG.maxDenominator;
+            d2++
+        ) {
+
+            const minimum = lcm(d1, d2);
+
+            let level;
+
+            if (minimum <= 9) {
+
+                level = 1;
+
+            } else if (minimum <= 99) {
+
+                level = 2;
+
+            } else if (minimum <= 999) {
+
+                level = 3;
+
+            } else {
+
+                continue;
+
+            }
+
+            denominatorPairs[level].push({
+                d1,
+                d2,
+                minimum
+            });
+
+        }
+
+    }
+
+}
+
+function generateCommonFractions(level) {
+
+    const pairs = denominatorPairs[level];
+
+    const pair = pairs[
+        randomInt(0, pairs.length - 1)
+    ];
+
+    return {
+
+        n1: randomInt(1, pair.d1 - 1),
+        d1: pair.d1,
+
+        n2: randomInt(1, pair.d2 - 1),
+        d2: pair.d2,
+
+        minimum: pair.minimum
+
+    };
+
+}
+
+/* ========================================
+   分数描画
+======================================== */
+
+function drawFraction(n, d, x, y, size) {
+
+    ctx.save();
+
+    ctx.fillStyle = "red";
+    ctx.strokeStyle = "red";
+
+    ctx.font = `bold ${size}px Arial`;
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(
+        n,
+        x,
+        y - size * 0.7
+    );
+
+    const width = Math.max(
+        ctx.measureText(String(n)).width,
+        ctx.measureText(String(d)).width,
+        size * 1.4
+    ) + 6;
+
+    ctx.beginPath();
+
+    ctx.moveTo(x - width / 2, y);
+    ctx.lineTo(x + width / 2, y);
+
+    ctx.stroke();
+
+    ctx.fillText(
+        d,
+        x,
+        y + size * 0.7
+    );
+
+    ctx.restore();
+
+}
+
+/* ========================================
+   弾クラス
+======================================== */
+
+class Bullet {
+
+    constructor(x, y, value) {
+
+        this.x = x;
+        this.y = y;
+        this.value = value;
+
+        this.dead = false;
+
+    }
+
+    update(dt) {
+
+        this.y -= CONFIG.bulletSpeed * dt;
+
+        if (this.y < -30) {
+
+            this.dead = true;
+
+        }
+
+    }
+
+    draw() {
+
+        ctx.save();
+
+        ctx.fillStyle = "yellow";
+        ctx.font = "bold 28px Arial";
+
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            this.value,
+            this.x,
+            this.y
+        );
+
+        ctx.restore();
+
+    }
+
+}
+
+/* ========================================
+   敵クラス
+======================================== */
+
+class Enemy {
+
+    constructor(type) {
+
+        this.type = type;
+
+        this.level = getQuestionLevel();
+
+        this.width =
+            type === "reduce" ? 90 : 175;
+
+        this.height = 90;
+
+        const half = this.width / 2;
+
+        const minX = Math.min(
+            half,
+            canvas.width / 2
+        );
+
+        const maxX = Math.max(
+            canvas.width / 2,
+            canvas.width - half
+        );
+
+        this.x = randomInt(
+            Math.ceil(minX),
+            Math.floor(maxX)
+        );
+
+        this.y = -60;
+
+        this.dead = false;
+
+        if (type === "reduce") {
+
+            const data =
+                generateReduceFraction(this.level);
+
+            this.numerator = data.numerator;
+            this.denominator = data.denominator;
+
+        } else {
+
+            const data =
+                generateCommonFractions(this.level);
+
+            this.n1 = data.n1;
+            this.d1 = data.d1;
+
+            this.n2 = data.n2;
+            this.d2 = data.d2;
+
+            this.minimum = data.minimum;
+
+        }
+
+    }
+
+    update(dt) {
+
+        this.y += CONFIG.enemySpeed * dt;
+
+    }
+
+    draw() {
+
+        ctx.save();
+
+        ctx.font = "60px Arial";
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "white";
+
+        ctx.fillText(
+            "👻",
+            this.x,
+            this.y - 40
+        );
+
+        if (this.type === "reduce") {
+
+            drawFraction(
+                this.numerator,
+                this.denominator,
+                this.x,
+                this.y + 15,
+                28
+            );
+
+        } else {
+
+            drawFraction(
+                this.n1,
+                this.d1,
+                this.x - 42,
+                this.y + 15,
+                24
+            );
+
+            drawFraction(
+                this.n2,
+                this.d2,
+                this.x + 42,
+                this.y + 15,
+                24
+            );
+
+        }
+
+        ctx.restore();
+
+    }
+
+    /* ====================================
+       L-：最大公約数のみ正解
+    ==================================== */
+
+    hitReduce(value) {
+
+        const divisor = gcd(
+            this.numerator,
+            this.denominator
+        );
+
+        if (value !== divisor) {
+
+            return {
+                success: false
+            };
+
+        }
+
+        this.numerator /= value;
+        this.denominator /= value;
+
+        return {
+            success: true,
+            bonus: true
+        };
+
+    }
+
+    /* ====================================
+       L-：最小公倍数のみ正解
+    ==================================== */
+
+    hitCommon(value) {
+
+        if (value !== this.minimum) {
+
+            return {
+                success: false
+            };
+
+        }
+
+        this.n1 *= value / this.d1;
+        this.n2 *= value / this.d2;
+
+        this.d1 = value;
+        this.d2 = value;
+
+        return {
+            success: true,
+            bonus: true
+        };
+
+    }
+
+    hit(value) {
+
+        if (this.type === "reduce") {
+
+            return this.hitReduce(value);
+
+        }
+
+        return this.hitCommon(value);
+
+    }
+
+}
+
+/* ========================================
+   数字入力
+======================================== */
+
+function updateInputDisplay() {
+
+    inputDisplay.textContent =
+        inputNumber || "0";
+
+}
+
+function addDigit(digit) {
+
+    if (!gameStarted || gameOver) return;
+
+    if (
+        inputNumber.length >= CONFIG.maxDigits
+    ) return;
+
+    if (
+        !inputNumber &&
+        digit === "0"
+    ) return;
+
+    inputNumber += digit;
+
+    updateInputDisplay();
+
+}
+
+function clearInput() {
+
+    inputNumber = "";
+
+    updateInputDisplay();
+
+}
+
+/* ========================================
+   発射
+======================================== */
+
+function shootBullet() {
+
+    if (
+        !gameStarted ||
+        gameOver ||
+        !inputNumber
+    ) return;
+
+    const value = Number(inputNumber);
+
+    if (value <= 0) return;
+
+    bullets.push(
+        new Bullet(
+            playerX,
+            playerY - 20,
+            value
+        )
+    );
+
+    clearInput();
+
+}
+
+/* ========================================
+   得点
+======================================== */
+
+function calculatePoint(y) {
+
+    return Math.max(
+        0,
+        Math.floor(
+            (canvas.height - y) / 10
+        )
+    );
+
+}
+
+function changeScore(value) {
+
+    score += value;
+
+    modeScores[gameMode] += value;
+
+}
+
+/* ========================================
+   エフェクト
+======================================== */
+
+function addEffect(text, x, y, color) {
+
+    effects.push({
+        text,
+        x,
+        y,
+        color,
+        life: 1.5
+    });
+
+}
+
+/* ========================================
+   命中処理
+======================================== */
+
+function handleCollision(enemy, bullet) {
+
+    bullet.dead = true;
+
+    const result = enemy.hit(bullet.value);
+
+    if (!result.success) {
+
+        changeScore(-CONFIG.penalty);
+
+        addEffect(
+            "-20",
+            enemy.x,
+            enemy.y,
+            "red"
+        );
+
+        return;
+
+    }
+
+    let gain = calculatePoint(enemy.y);
+
+    if (result.bonus) {
+
+        gain += CONFIG.bonus;
+
+    }
+
+    changeScore(gain);
+
+    enemy.dead = true;
+
+    addEffect(
+        `+${gain}`,
+        enemy.x,
+        enemy.y,
+        "lime"
+    );
+
+}
+
+/* ========================================
+   敵生成
+======================================== */
+
+function spawnEnemy() {
+
+    enemies.push(
+        new Enemy(gameMode)
+    );
+
+}
+
+/* ========================================
+   ランキング
+======================================== */
+
+function scoreKey(mode) {
+
+    return `fraction_G0L0_${mode}`;
+
+}
+
+function getScores(mode) {
+
+    try {
+
+        const data = JSON.parse(
+            localStorage.getItem(
+                scoreKey(mode)
+            ) || "[]"
+        );
+
+        return Array.isArray(data)
+            ? data
+            : [];
+
+    } catch {
+
+        return [];
+
+    }
+
+}
+
+function saveScore() {
+
+    const scores = getScores(gameMode);
+
+    scores.push(score);
+
+    scores.sort((a, b) => b - a);
+
+    try {
+
+        localStorage.setItem(
+            scoreKey(gameMode),
+            JSON.stringify(
+                scores.slice(0, 5)
+            )
+        );
+
+    } catch {
+
+        // 保存できない場合も終了
+
+    }
+
+}
+
+function drawRanking() {
+
+    let html = "";
+
+    html += "<b>約分TOP5</b><br>";
+
+    getScores("reduce").forEach((s, i) => {
+
+        html += `${i + 1}. ${s}<br>`;
+
+    });
+
+    html += "<br>";
+
+    html += "<b>通分TOP5</b><br>";
+
+    getScores("common").forEach((s, i) => {
+
+        html += `${i + 1}. ${s}<br>`;
+
+    });
+
+    rankingDisplay.innerHTML = html;
+
+}
+
+/* ========================================
+   ゲーム開始
+======================================== */
+
+function initGame(mode) {
+
+    gameMode = mode;
+
+    resizeCanvas();
+
+    playerX = canvas.width / 2;
+    playerY = canvas.height - 50;
+
+    bullets = [];
+    enemies = [];
+    effects = [];
+
+    keys = {};
+
+    score = 0;
+    lives = CONFIG.lives;
+
+    enemyTimer = 0;
+
+    gameStarted = true;
+    gameOver = false;
+
+    touchStartX = null;
+
+    clearInput();
+
+    overlay.style.display = "none";
+    restartBtn.style.display = "none";
+
+    spawnEnemy();
+
+    lastTime = performance.now();
+
+}
+
+/* ========================================
+   ゲーム終了
+======================================== */
+
+function endGame() {
+
+    if (!gameStarted || gameOver) return;
+
+    gameOver = true;
+
+    saveScore();
+    drawRanking();
+
+    if (gameMode === "reduce") {
+
+        // 約分終了後、通分へ進む
+        restartBtn.textContent =
+            "通分モードへ";
+
+    } else {
+
+        // 通分終了後、全体終了
+        restartBtn.textContent =
+            "Restart";
+
+    }
+
+    restartBtn.style.display = "block";
+
+}
+
+/* ========================================
+   ゲーム更新
+======================================== */
+
+function update(dt) {
+
+    if (!gameStarted || gameOver) return;
+
+    if (keys.ArrowLeft) {
+
+        playerX -= 480 * dt;
+
+    }
+
+    if (keys.ArrowRight) {
+
+        playerX += 480 * dt;
+
+    }
+
+    playerX = Math.max(
+        20,
+        Math.min(canvas.width - 20, playerX)
+    );
+
+    // 出現頻度は変更しない
+
+    enemyTimer += dt;
+
+    if (
+        enemyTimer >= CONFIG.spawnInterval
+    ) {
+
+        spawnEnemy();
+
+        enemyTimer -= CONFIG.spawnInterval;
+
+    }
+
+    bullets.forEach(b => b.update(dt));
+
+    enemies.forEach(enemy => {
+
+        if (enemy.dead) return;
+
+        enemy.update(dt);
+
+        if (enemy.y > playerY) {
+
+            enemy.dead = true;
+
+            lives--;
+
+            if (lives <= 0) {
+
+                endGame();
+
+            }
+
+        }
+
+    });
+
+    // G-：最も手前の敵しか攻撃できない
+
+    const frontEnemy = enemies
+        .filter(e => !e.dead)
+        .sort((a, b) => b.y - a.y)[0];
+
+    if (frontEnemy && !gameOver) {
+
+        for (const bullet of bullets) {
+
+            if (
+                bullet.dead ||
+                frontEnemy.dead
+            ) continue;
+
+            const dx = Math.abs(
+                frontEnemy.x - bullet.x
+            );
+
+            const dy = Math.abs(
+                frontEnemy.y - bullet.y
+            );
+
+            if (
+                dx < frontEnemy.width / 2 &&
+                dy < 45
+            ) {
+
+                handleCollision(
+                    frontEnemy,
+                    bullet
+                );
+
+            }
+
+        }
+
+    }
+
+    bullets = bullets.filter(
+        b => !b.dead
+    );
+
+    enemies = enemies.filter(
+        e => !e.dead
+    );
+
+    effects.forEach(effect => {
+
+        effect.life -= dt;
+        effect.y -= 20 * dt;
+
+    });
+
+    effects = effects.filter(
+        e => e.life > 0
+    );
+
+}
+
+/* ========================================
+   描画
+======================================== */
+
+function draw() {
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    if (gameStarted) {
+
+        ctx.fillStyle = "green";
+
+        ctx.fillRect(
+            playerX - 20,
+            playerY,
+            40,
+            20
+        );
+
+        ctx.fillStyle = "yellow";
+        ctx.font = "32px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            inputNumber || "0",
+            playerX,
+            playerY - 20
+        );
+
+    }
+
+    bullets.forEach(b => b.draw());
+
+    enemies.forEach(e => e.draw());
+
+    effects.forEach(effect => {
+
+        ctx.fillStyle = effect.color;
+        ctx.font = "bold 28px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            effect.text,
+            effect.x,
+            effect.y
+        );
+
+    });
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "white";
+    ctx.font = "30px Arial";
+
+    ctx.fillText(
+        "Score: " + score,
+        20,
+        40
+    );
+
+    ctx.fillText(
+        "Lives: " + lives,
+        20,
+        80
+    );
+
+    ctx.font = "24px Arial";
+    ctx.fillStyle = "cyan";
+
+    ctx.fillText(
+        gameMode === "reduce"
+            ? "約分モード"
+            : "通分モード",
+        20,
+        115
+    );
+// ========================================
+// GAME OVER画面
+// ========================================
+
+    if (gameOver) {
+
+        ctx.save();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // GAME OVER
+        ctx.fillStyle = "red";
+        ctx.font = "bold 45px Arial";
+
+        ctx.fillText(
+            "GAME OVER",
+            canvas.width / 2,
+            canvas.height / 2
+        );
+
+        // Final Score
+        ctx.fillStyle = "white";
+        ctx.font = "28px Arial";
+
+        ctx.fillText(
+            "Final Score: " + score,
+            canvas.width / 2,
+            canvas.height / 2 + 20
+        );
+
+        ctx.restore();
+
+    }
+}
+
+/* ========================================
+   キーボード
+======================================== */
+
+document.addEventListener("keydown", e => {
+
+    if (
+        [
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "Backspace"
+        ].includes(e.key)
+    ) {
+
+        e.preventDefault();
+
+    }
+
+    if (/^[0-9]$/.test(e.key)) {
+
+        addDigit(e.key);
+
+    }
+
+    if (
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight"
+    ) {
+
+        keys[e.key] = true;
+
+    }
+
+    if (
+        (e.key === "Enter" ||
+         e.key === "ArrowUp") &&
+        !e.repeat
+    ) {
+
+        shootBullet();
+
+    }
+
+    if (
+        e.key === "Delete" ||
+        e.key === "Escape"
+    ) {
+
+        clearInput();
+
+    }
+
+});
+
+document.addEventListener("keyup", e => {
+
+    if (
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight"
+    ) {
+
+        keys[e.key] = false;
+
+    }
+
+});
+
+window.addEventListener("blur", () => {
+
+    keys = {};
+
+});
+
+/* ========================================
+   左右ボタン
+======================================== */
+
+function setupMoveButton(id, direction) {
+
+    const btn =
+        document.getElementById(id);
+
+    btn.addEventListener("pointerdown", e => {
+
+        e.preventDefault();
+
+        btn.setPointerCapture(e.pointerId);
+
+        keys[direction] = true;
+
+    });
+
+    const stop = () => {
+
+        keys[direction] = false;
+
+    };
+
+    btn.addEventListener("pointerup", stop);
+    btn.addEventListener("pointercancel", stop);
+    btn.addEventListener("lostpointercapture", stop);
+
+}
+
+setupMoveButton("leftBtn", "ArrowLeft");
+setupMoveButton("rightBtn", "ArrowRight");
+
+/* ========================================
+   スワイプ
+======================================== */
+
+canvas.addEventListener("touchstart", e => {
+
+    touchStartX = e.touches[0].clientX;
+
+}, { passive: true });
+
+canvas.addEventListener("touchmove", e => {
+
+    e.preventDefault();
+
+    if (touchStartX === null) return;
+
+    const x = e.touches[0].clientX;
+
+    playerX += (x - touchStartX) * 0.8;
+
+    playerX = Math.max(
+        20,
+        Math.min(canvas.width - 20, playerX)
+    );
+
+    touchStartX = x;
+
+}, { passive: false });
+
+canvas.addEventListener("touchend", () => {
+
+    touchStartX = null;
+
+});
+
+canvas.addEventListener("touchcancel", () => {
+
+    touchStartX = null;
+
+});
+
+/* ========================================
+   テンキー
+======================================== */
+
+document.querySelectorAll("[data-num]")
+    .forEach(btn => {
+
+        btn.addEventListener("click", () => {
+
+            addDigit(btn.dataset.num);
+
+        });
+
+    });
+
+document.getElementById("clearBtn")
+    .addEventListener("click", clearInput);
+
+document.getElementById("padClear")
+    .addEventListener("click", clearInput);
+
+/* ========================================
+   発射ボタン
+======================================== */
+
+document.getElementById("upBtn")
+    .addEventListener("click", shootBullet);
+
+document.getElementById("padFire")
+    .addEventListener("click", shootBullet);
+
+/* ========================================
+   終了ボタン
+======================================== */
+
+document.getElementById("endGameBtn")
+    .addEventListener("click", endGame);
+
+/* ========================================
+   メニュー
+======================================== */
+
+function showMenuScreen(screen) {
+
+    mainScreen.hidden = true;
+    explanationScreen.hidden = true;
+
+    screen.hidden = false;
+
+}
+
+document.getElementById("explainBtn")
+    .addEventListener("click", () => {
+
+        showMenuScreen(explanationScreen);
+
+    });
+
+document.getElementById("backBtn")
+    .addEventListener("click", () => {
+
+        showMenuScreen(mainScreen);
+
+    });
+
+document.getElementById("startBtn")
+    .addEventListener("click", () => {
+
+        initGame("reduce");
+
+    });
+
+document.getElementById("explainStartBtn")
+    .addEventListener("click", () => {
+
+        initGame("reduce");
+
+    });
+
+/* ========================================
+   Restart / 次のモード
+======================================== */
+
+restartBtn.addEventListener("click", () => {
+
+    if (gameMode === "reduce") {
+
+        // 約分終了後は通分開始
+        initGame("common");
+
+    } else {
+
+        // 通分終了後は最初の画面へ
+        gameStarted = false;
+        gameOver = false;
+
+        bullets = [];
+        enemies = [];
+        effects = [];
+
+        keys = {};
+        enemyTimer = 0;
+
+        clearInput();
+
+        restartBtn.style.display = "none";
+
+        showMenuScreen(mainScreen);
+
+        overlay.style.display = "flex";
+
+    }
+
+});
+
+/* ========================================
+   ゲームループ
+======================================== */
+
+function loop(time) {
+
+    const dt = Math.min(
+        Math.max((time - lastTime) / 1000, 0),
+        0.05
+    );
+
+    lastTime = time;
+
+    update(dt);
+    draw();
+
+    requestAnimationFrame(loop);
+
+}
+
+/* ========================================
+   初期化
+======================================== */
+
+prepareDenominatorPairs();
+
+resizeCanvas();
+
+playerX = canvas.width / 2;
+
+drawRanking();
+
+requestAnimationFrame(loop);
+
+</script>
+
+</body>
+</html>
